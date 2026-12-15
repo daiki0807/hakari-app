@@ -1,0 +1,547 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>はかりの めもりを よもう</title>
+<style>
+:root{--blue:#2b3f9e;--red:#d7262e;--green:#2e9e5b;--orange:#f08a00;--bg:#eef3f9;--ink:#222;--card:#fff;}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%}
+body{font-family:"BIZ UDPGothic","Hiragino Maru Gothic ProN","Hiragino Sans","Noto Sans JP",sans-serif;background:var(--bg);color:var(--ink);-webkit-user-select:none;user-select:none}
+button{font-family:inherit;cursor:pointer;border:none;color:inherit}
+.screen{display:none;min-height:100%;padding:16px}
+.screen.on{display:block}
+h1{margin:8px 0 4px;text-align:center;font-size:30px;color:var(--blue)}
+.sub{text-align:center;margin:0 0 16px;color:#555}
+
+/* ホーム */
+.home{max-width:760px;margin:0 auto}
+.group{background:var(--card);border-radius:16px;padding:14px 16px;margin-bottom:12px;box-shadow:0 2px 6px rgba(0,0,0,.06)}
+.group h2{margin:0 0 10px;font-size:19px}
+.choices{display:flex;gap:10px;flex-wrap:wrap}
+.choice{flex:1 1 150px;padding:12px 10px;border-radius:12px;background:#f2f4f8;border:3px solid transparent;font-size:18px;font-weight:bold;text-align:center;line-height:1.35}
+.choice small{display:block;font-weight:normal;font-size:14px;color:#555}
+.choice.sel{border-color:var(--blue);background:#e5eafc}
+.start{display:block;width:100%;padding:18px;border-radius:16px;background:var(--blue);color:#fff;font-size:24px;font-weight:bold;margin-top:6px}
+
+/* 問題 */
+.top{display:flex;align-items:center;gap:10px;margin-bottom:8px}
+.top .count{font-size:20px;font-weight:bold}
+.top .tag{background:#fff;border-radius:999px;padding:4px 12px;font-size:15px}
+.top .quit{margin-left:auto;background:#fff;border-radius:10px;padding:8px 14px;font-size:16px}
+.dots{display:flex;gap:4px}
+.dots i{width:14px;height:14px;border-radius:50%;background:#cfd6e2;display:block}
+.dots i.ok{background:var(--green)} .dots i.retry{background:var(--orange)} .dots i.miss{background:var(--red)} .dots i.now{outline:3px solid var(--blue)}
+.qwrap{display:grid;grid-template-columns:auto 1fr;gap:16px;align-items:start}
+.scalebox{background:var(--card);border-radius:20px;padding:8px;box-shadow:0 2px 6px rgba(0,0,0,.06)}
+#scale{display:block;width:min(52vw,calc(100vh - 110px));height:auto;touch-action:none}
+.panel{background:var(--card);border-radius:20px;padding:14px;box-shadow:0 2px 6px rgba(0,0,0,.06);min-width:0}
+.prompt{font-size:22px;font-weight:bold;margin:2px 0 10px;line-height:1.5}
+.prompt .target{color:var(--red);font-size:30px}
+.ansrow{display:flex;align-items:center;gap:6px;justify-content:center;margin-bottom:10px;font-size:26px;font-weight:bold}
+.field{min-width:110px;height:58px;border:3px solid #b8c2d4;border-radius:12px;font-size:32px;display:flex;align-items:center;justify-content:flex-end;padding:0 12px;background:#fff}
+.field.kg{min-width:70px}
+.field.act{border-color:var(--blue);box-shadow:0 0 0 3px #c9d3f5}
+.keys{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;max-width:340px;margin:0 auto}
+.keys button{height:56px;border-radius:12px;background:#f2f4f8;font-size:26px;font-weight:bold}
+.keys button:active{background:#dfe5f0}
+.keys .del{font-size:18px}
+.actions{display:flex;gap:8px;margin-top:10px;flex-wrap:wrap}
+.actions button{flex:1 1 120px;height:56px;border-radius:12px;font-size:20px;font-weight:bold}
+.btn-main{background:var(--blue);color:#fff}
+.btn-hint{background:#fff4dc;color:#7a4a00;border:2px solid #f2c46b !important}
+.btn-next{background:var(--green);color:#fff}
+.btn-sub{background:#f2f4f8}
+.fine{display:flex;gap:8px;justify-content:center;margin:6px 0}
+.fine button{height:56px;padding:0 16px;border-radius:12px;background:#f2f4f8;font-size:18px;font-weight:bold}
+.msg{border-radius:12px;padding:10px 12px;margin-top:10px;font-size:19px;line-height:1.55;display:none}
+.msg.on{display:block}
+.msg.good{background:#e3f6ea;color:#17663a}
+.msg.try{background:#fff1dc;color:#7a4a00}
+.msg.bad{background:#fde7e8;color:#8c1d22}
+.msg.hint{background:#fffbe8;color:#5a4400;border:2px dashed #f2c46b}
+.msg b{font-size:22px}
+.nline{width:100%;height:auto;display:block;margin-top:6px}
+.dragnote{font-size:15px;color:#555;text-align:center;margin:4px 0}
+
+/* 結果 */
+.result{max-width:700px;margin:0 auto;text-align:center}
+.big{font-size:54px;font-weight:bold;color:var(--blue);margin:10px 0}
+.reslist{background:#fff;border-radius:16px;padding:12px;text-align:left;font-size:18px;line-height:1.9}
+.reslist .r{display:flex;gap:10px;border-bottom:1px solid #eee}
+.reslist .r:last-child{border-bottom:none}
+.mark{width:28px;text-align:center;font-weight:bold}
+.legend{font-size:15px;color:#555;margin:6px 0 12px}
+
+@media (orientation:portrait),(max-width:760px){
+  .qwrap{grid-template-columns:1fr}
+  #scale{width:min(92vw,52vh);margin:0 auto}
+}
+</style>
+</head>
+<body>
+
+<!-- ホーム -->
+<section id="home" class="screen on">
+  <div class="home">
+    <h1>はかりの めもりを よもう</h1>
+    <p class="sub">はりが さしている 重さを 読む れんしゅうです</p>
+
+    <div class="group">
+      <h2>① どの はかりで れんしゅうする？</h2>
+      <div class="choices" data-key="scale">
+        <button class="choice sel" data-v="s1">1kgはかり<small>1めもり 5g</small></button>
+        <button class="choice" data-v="s2">2kgはかり<small>1めもり 10g</small></button>
+        <button class="choice" data-v="mix">まぜる<small>2つの はかりが 出る</small></button>
+      </div>
+    </div>
+
+    <div class="group">
+      <h2>② もんだいの しゅるい</h2>
+      <div class="choices" data-key="mode">
+        <button class="choice sel" data-v="read">はりを 読む<small>重さを こたえる</small></button>
+        <button class="choice" data-v="set">はりを 合わせる<small>はりを うごかす</small></button>
+      </div>
+    </div>
+
+    <div class="group">
+      <h2>③ レベル</h2>
+      <div class="choices" data-key="level">
+        <button class="choice sel" data-v="1">レベル1<small>100gごとの めもり</small></button>
+        <button class="choice" data-v="2">レベル2<small>50gの めもり</small></button>
+        <button class="choice" data-v="3">レベル3<small>いちばん小さい めもりまで</small></button>
+      </div>
+    </div>
+
+    <div class="group" id="kgGroup" style="display:none">
+      <h2>④ 2kgはかりの こたえかた</h2>
+      <div class="choices" data-key="kgMode">
+        <button class="choice sel" data-v="g">g だけで<small>れい：1850g</small></button>
+        <button class="choice" data-v="kg">kg と g で<small>れい：1kg850g</small></button>
+      </div>
+    </div>
+
+    <button class="start" id="startBtn">スタート（10もん）</button>
+  </div>
+</section>
+
+<!-- 問題 -->
+<section id="quiz" class="screen">
+  <div class="top">
+    <span class="count" id="qCount">1 / 10</span>
+    <span class="tag" id="qTag"></span>
+    <div class="dots" id="dots"></div>
+    <button class="quit" id="quitBtn">やめる</button>
+  </div>
+  <div class="qwrap">
+    <div class="scalebox"><svg id="scale" viewBox="0 0 400 400" xmlns="http://www.w3.org/2000/svg"></svg></div>
+    <div class="panel">
+      <div class="prompt" id="prompt"></div>
+
+      <div id="readUI">
+        <div class="ansrow" id="ansrow"></div>
+        <div class="keys" id="keys"></div>
+      </div>
+
+      <div id="setUI">
+        <div class="dragnote">赤い はりを ゆびで うごかしてね。<br>こまかい ところは ◀ ▶ で 1めもりずつ うごくよ。</div>
+        <div class="fine">
+          <button id="minusBtn">◀ 1めもり</button>
+          <button id="plusBtn">1めもり ▶</button>
+        </div>
+      </div>
+
+      <div class="actions" id="actions">
+        <button class="btn-hint" id="hintBtn">ヒント</button>
+        <button class="btn-main" id="checkBtn">こたえあわせ</button>
+        <button class="btn-next" id="nextBtn" style="display:none">つぎへ ▶</button>
+      </div>
+      <div class="msg" id="msg"></div>
+      <div class="msg hint" id="hint"></div>
+    </div>
+  </div>
+</section>
+
+<!-- 結果 -->
+<section id="result" class="screen">
+  <div class="result">
+    <h1>けっか</h1>
+    <div class="big" id="score"></div>
+    <div class="legend">◎ 1回で せいかい　○ 2回目で せいかい　× こたえを 見た</div>
+    <div class="reslist" id="reslist"></div>
+    <div class="actions" style="margin-top:14px">
+      <button class="btn-main" id="retryBtn">まちがえた もんだいを もういちど</button>
+      <button class="btn-sub" id="homeBtn">さいしょに もどる</button>
+    </div>
+  </div>
+</section>
+
+<script>
+(function(){
+'use strict';
+
+const SCALES = {
+  s1:{max:1000, unit:5,  low:50,  name:'1kgはかり', range:'50g〜1000g', minLabel:'5g'},
+  s2:{max:2000, unit:10, low:100, name:'2kgはかり', range:'100g〜2kg',  minLabel:'10g'}
+};
+const N_Q = 10;
+const CX = 200, CY = 200, R_TICK = 172;
+
+const st = {scale:'s1', mode:'read', level:1, kgMode:'g',
+  qs:[], i:0, tries:0, results:[], answered:false,
+  needle:0, field:'g', input:{kg:'', g:''}, currentScale:null};
+
+const $ = id => document.getElementById(id);
+
+/* ---------- 表記 ---------- */
+function fmt(v, useKg){
+  if(useKg && v >= 1000){
+    const k = Math.floor(v/1000), g = v%1000;
+    return g === 0 ? k+'kg' : k+'kg'+g+'g';
+  }
+  return v+'g';
+}
+function useKgFor(q){ return q.scale === 's2' && st.kgMode === 'kg'; }
+
+/* ---------- はかりの絵 ---------- */
+function pt(r, v, max){
+  const a = v/max*2*Math.PI;
+  return [CX + r*Math.sin(a), CY - r*Math.cos(a)];
+}
+function tickLen(sc, v){
+  if(sc === 's1'){
+    if(v%100===0) return [20,2.6];
+    if(v%50===0)  return [15,2.0];
+    if(v%25===0)  return [11,1.5];
+    return [7,1.1];
+  }
+  if(v%200===0) return [21,2.8];
+  if(v%100===0) return [17,2.2];
+  if(v%50===0)  return [12,1.6];
+  return [7,1.1];
+}
+function label(x,y,txt,size,unitTxt,weight){
+  const u = unitTxt ? `<tspan font-size="${Math.round(size*0.55)}" dx="1">${unitTxt}</tspan>` : '';
+  return `<text x="${x.toFixed(1)}" y="${y.toFixed(1)}" font-size="${size}" font-weight="${weight||900}" text-anchor="middle" dominant-baseline="central" fill="#111" font-family="Arial Black,Arial,sans-serif">${txt}${u}</text>`;
+}
+function buildScale(sc){
+  const S = SCALES[sc];
+  let s = '';
+  s += `<circle cx="200" cy="200" r="194" fill="#fff" stroke="#2b3f9e" stroke-width="6"/>`;
+  s += `<g id="hl"></g>`;
+  let ticks = '';
+  for(let v=0; v<S.max; v+=S.unit){
+    const [len,w] = tickLen(sc,v);
+    const [x1,y1] = pt(R_TICK, v, S.max), [x2,y2] = pt(R_TICK-len, v, S.max);
+    ticks += `<line x1="${x1.toFixed(2)}" y1="${y1.toFixed(2)}" x2="${x2.toFixed(2)}" y2="${y2.toFixed(2)}" stroke="#222" stroke-width="${w}"/>`;
+  }
+  s += `<g id="ticks">${ticks}</g>`;
+  if(sc === 's1'){
+    for(let v=100; v<1000; v+=100){ const [x,y]=pt(122,v,1000); s += label(x,y,v,25,'g'); }
+    { const [x,y]=pt(122,0,1000); s += label(x,y+2,1000,29,'g'); }
+    { const [x,y]=pt(150,0,1000); s += label(x,y,'0',17,'',700); }
+    for(let v=50; v<1000; v+=100){ const [x,y]=pt(150,v,1000); s += label(x,y,v,11.5,v===50?'g':'',700); }
+  } else {
+    for(const v of [200,400,600,800]){ const [x,y]=pt(122,v,2000); s += label(x,y,v,24,'g'); }
+    { const [x,y]=pt(124,1000,2000); s += label(x,y,'1',38,'kg'); }
+    { const [x,y]=pt(118,1500,2000); s += label(x,y-13,'1',24,'kg') + label(x,y+12,'500',20,'g'); }
+    { const [x,y]=pt(122,0,2000); s += label(x,y+4,'2',40,'kg'); }
+    { const [x,y]=pt(152,0,2000); s += label(x,y,'0',17,'',700); }
+  }
+  s += `<text x="200" y="${sc==='s1'?150:146}" font-size="10" text-anchor="middle" fill="#333">使用範囲　${S.range}</text>`;
+  s += `<text x="200" y="${sc==='s1'?164:160}" font-size="10" text-anchor="middle" fill="#333">最小目盛　${S.minLabel}</text>`;
+  s += `<g id="needle" style="cursor:grab">
+          <polygon points="200,32 203.6,168 209,196 209,244 191,244 191,196 196.4,168" fill="#d7262e" stroke="#9c1418" stroke-width="1"/>
+          <circle cx="200" cy="200" r="7" fill="#eee" stroke="#888" stroke-width="2"/>
+        </g>`;
+  s += `<circle id="hit" cx="200" cy="200" r="194" fill="transparent"/>`;
+  $('scale').innerHTML = s;
+  st.currentScale = sc;
+}
+function setNeedle(v){
+  const S = SCALES[st.currentScale];
+  st.needle = v;
+  $('needle').setAttribute('transform', `rotate(${(v/S.max*360).toFixed(3)} 200 200)`);
+}
+function clearHL(){ const g=$('hl'); if(g) g.innerHTML=''; }
+// from〜to のめもりを色付け（数える場所を見せる）
+function highlight(from, to, color){
+  const S = SCALES[st.currentScale];
+  let s = '';
+  // 扇形の帯
+  if(to > from){
+    const r1=R_TICK+2, r0=R_TICK-24;
+    const [ax,ay]=pt(r1,from,S.max),[bx,by]=pt(r1,to,S.max),[cx,cy]=pt(r0,to,S.max),[dx,dy]=pt(r0,from,S.max);
+    const large = (to-from)/S.max > 0.5 ? 1 : 0;
+    s += `<path d="M${ax},${ay} A${r1},${r1} 0 ${large} 1 ${bx},${by} L${cx},${cy} A${r0},${r0} 0 ${large} 0 ${dx},${dy} Z" fill="${color}" opacity="0.28"/>`;
+  }
+  for(let v=from; v<=to; v+=S.unit){
+    const [len] = tickLen(st.currentScale, v%S.max);
+    const [x1,y1]=pt(R_TICK,v,S.max),[x2,y2]=pt(R_TICK-len-3,v,S.max);
+    s += `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="${color}" stroke-width="3.2" stroke-linecap="round"/>`;
+  }
+  $('hl').innerHTML = s;
+}
+
+/* ---------- 数直線（ヒント・せつめい） ---------- */
+function numberLine(sc, v, useKg, markTxt){
+  const S = SCALES[sc];
+  let lo = Math.floor(v/100)*100; if(lo+100 > S.max) lo = S.max-100;
+  const hi = lo+100, x0=30, x1=370, W=x1-x0;
+  const X = t => x0 + (t-lo)/100*W;
+  let s = `<svg class="nline" viewBox="0 0 400 104" xmlns="http://www.w3.org/2000/svg">`;
+  s += `<line x1="${x0}" y1="66" x2="${x1}" y2="66" stroke="#222" stroke-width="2.5"/>`;
+  for(let t=lo; t<=hi; t+=S.unit){
+    let len = 10, w=1.4;
+    if(t%100===0){len=24;w=2.6} else if(t%50===0){len=18;w=2.2} else if(sc==='s1' && t%25===0){len=13;w=1.6}
+    s += `<line x1="${X(t)}" y1="66" x2="${X(t)}" y2="${66-len}" stroke="#222" stroke-width="${w}"/>`;
+  }
+  for(const t of [lo, lo+50, hi]){
+    s += `<text x="${X(t)}" y="88" font-size="${t%100===0?16:14}" font-weight="bold" text-anchor="middle">${fmt(t,useKg)}</text>`;
+  }
+  s += `<polygon points="${X(v)-9},14 ${X(v)+9},14 ${X(v)},30" fill="#d7262e"/>`;
+  s += `<text x="${X(v)}" y="9" font-size="12" font-weight="bold" fill="#d7262e" text-anchor="middle">${markTxt}</text>`;
+  s += `</svg>`;
+  return s;
+}
+
+/* ---------- 問題づくり ---------- */
+function pool(sc, level){
+  const S = SCALES[sc], out=[];
+  for(let v=S.low; v<S.max; v+=S.unit){
+    if(level===1 && v%100===0) out.push(v);
+    if(level===2 && v%50===0 && v%100!==0) out.push(v);
+    if(level===3 && v%50!==0) out.push(v);
+  }
+  return out;
+}
+function shuffle(a){ for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]];} return a; }
+function makeQuestions(){
+  const qs=[], used=new Set();
+  const lv = Number(st.level);
+  const scs = st.scale==='mix' ? shuffle(Array.from({length:N_Q},(_,k)=>k%2?'s1':'s2')) : Array(N_Q).fill(st.scale);
+  for(const sc of scs){
+    const p = shuffle(pool(sc, lv).filter(v=>!used.has(sc+v)));
+    const src = p.length ? p : shuffle(pool(sc, lv));
+    const v = src[0]; used.add(sc+v);
+    qs.push({scale:sc, value:v, mode:st.mode, level:lv});
+  }
+  return qs;
+}
+
+/* ---------- 画面 ---------- */
+function show(id){ document.querySelectorAll('.screen').forEach(e=>e.classList.toggle('on', e.id===id)); window.scrollTo(0,0); }
+
+function startSet(qs){
+  st.qs = qs; st.i = 0; st.results = [];
+  show('quiz'); loadQ();
+}
+function renderDots(){
+  $('dots').innerHTML = st.qs.map((_,k)=>{
+    const r = st.results[k]; return `<i class="${r||''}${k===st.i?' now':''}"></i>`;
+  }).join('');
+}
+function loadQ(){
+  const q = st.qs[st.i];
+  st.tries = 0; st.answered = false; st.input = {kg:'', g:''};
+  st.field = useKgFor(q) ? 'kg' : 'g';
+  buildScale(q.scale);
+  $('qCount').textContent = `${st.i+1} / ${st.qs.length}`;
+  $('qTag').textContent = `${SCALES[q.scale].name}・レベル${q.level}`;
+  renderDots();
+  hideMsg(); $('hint').classList.remove('on');
+  $('checkBtn').style.display=''; $('hintBtn').style.display=''; $('nextBtn').style.display='none';
+  const kgNote = q.scale==='s2' ? (useKgFor(q) ? '<br><span style="font-size:17px">（kg と g で こたえよう）</span>' : '<br><span style="font-size:17px">（g で こたえよう）</span>') : '';
+  if(q.mode === 'read'){
+    $('readUI').style.display=''; $('setUI').style.display='none';
+    $('prompt').innerHTML = `はりは 何g を さしていますか。${kgNote}`;
+    setNeedle(q.value);
+    renderAns();
+  } else {
+    $('readUI').style.display='none'; $('setUI').style.display='';
+    $('prompt').innerHTML = `はりを <span class="target">${fmt(q.value, useKgFor(q))}</span> に 合わせよう。`;
+    setNeedle(0);
+    bindDrag();
+  }
+}
+
+/* ---------- 入力 ---------- */
+function renderAns(){
+  const q = st.qs[st.i];
+  if(useKgFor(q)){
+    $('ansrow').innerHTML =
+      `<div class="field kg ${st.field==='kg'?'act':''}" data-f="kg">${st.input.kg}</div>kg
+       <div class="field ${st.field==='g'?'act':''}" data-f="g">${st.input.g}</div>g`;
+  } else {
+    $('ansrow').innerHTML = `<div class="field act" data-f="g" style="min-width:160px">${st.input.g}</div>g`;
+  }
+  $('ansrow').querySelectorAll('.field').forEach(f=>f.onclick=()=>{ if(st.answered) return; st.field=f.dataset.f; renderAns(); });
+}
+function buildKeys(){
+  const ks = ['7','8','9','4','5','6','1','2','3','del','0','next'];
+  $('keys').innerHTML = ks.map(k=>{
+    if(k==='del') return `<button class="del" data-k="del">1字けす</button>`;
+    if(k==='next') return `<button class="del" data-k="next" id="fieldBtn">kg ⇄ g</button>`;
+    return `<button data-k="${k}">${k}</button>`;
+  }).join('');
+  $('keys').querySelectorAll('button').forEach(b=>b.onclick=()=>key(b.dataset.k));
+}
+function key(k){
+  if(st.answered) return;
+  const q = st.qs[st.i], kgm = useKgFor(q);
+  if(k==='next'){ if(kgm){ st.field = st.field==='kg'?'g':'kg'; renderAns(); } return; }
+  const f = st.field;
+  if(k==='del'){ st.input[f] = st.input[f].slice(0,-1); }
+  else {
+    const maxLen = kgm ? (f==='kg'?1:3) : 4;
+    if(st.input[f].length < maxLen){
+      st.input[f] = (st.input[f]==='0' ? '' : st.input[f]) + k;
+    }
+    if(kgm && f==='kg' && st.input.kg.length===1){ st.field='g'; }
+  }
+  renderAns();
+}
+function updateFieldBtn(){
+  const q = st.qs[st.i]; const b=$('fieldBtn'); if(!b) return;
+  b.style.visibility = useKgFor(q) ? 'visible' : 'hidden';
+}
+
+/* ---------- ドラッグ ---------- */
+function bindDrag(){
+  const svg = $('scale');
+  let dragging = false;
+  const toVal = e => {
+    const r = svg.getBoundingClientRect();
+    const x = (e.clientX - r.left)/r.width*400 - CX, y = (e.clientY - r.top)/r.height*400 - CY;
+    let a = Math.atan2(x, -y); if(a<0) a += 2*Math.PI;
+    const S = SCALES[st.currentScale];
+    let v = Math.round(a/(2*Math.PI)*S.max/S.unit)*S.unit;
+    if(v >= S.max) v = 0;
+    return v;
+  };
+  svg.onpointerdown = e => { if(st.answered || st.qs[st.i].mode!=='set') return; dragging = true; svg.setPointerCapture(e.pointerId); setNeedle(toVal(e)); e.preventDefault(); };
+  svg.onpointermove = e => { if(dragging){ setNeedle(toVal(e)); e.preventDefault(); } };
+  svg.onpointerup = svg.onpointercancel = () => { dragging = false; };
+}
+function nudge(d){
+  if(st.answered) return;
+  const S = SCALES[st.currentScale];
+  let v = st.needle + d*S.unit;
+  if(v < 0) v += S.max; if(v >= S.max) v -= S.max;
+  setNeedle(v);
+}
+
+/* ---------- 答え合わせ ---------- */
+function explain(q){
+  const S = SCALES[q.scale], v = q.value, kg = useKgFor(q);
+  const base = Math.floor(v/50)*50, n = (v-base)/S.unit;
+  if(n === 0) return `ちょうど <b>${fmt(v,kg)}</b> の めもりです。`;
+  return `${fmt(base,kg)} の めもりから、1めもり ${S.unit}g が <b>${n}こ</b> 先。<br>${fmt(base,kg)} ＋ ${n*S.unit}g ＝ <b>${fmt(v,kg)}</b>`;
+}
+function hideMsg(){ $('msg').className='msg'; $('msg').innerHTML=''; }
+function showMsg(cls, html){ $('msg').className='msg on '+cls; $('msg').innerHTML=html; }
+function showHint(){
+  const q = st.qs[st.i], S = SCALES[q.scale], kg = useKgFor(q);
+  const where = q.mode==='read' ? 'はり' : 'ここ';
+  $('hint').innerHTML =
+    `<b>ヒント</b>　この はかりの 1めもりは <b>${S.unit}g</b>。<br>
+     数字の ある めもりから 数えよう。まるい めもりを まっすぐに すると…` +
+    numberLine(q.scale, q.value, kg, where);
+  $('hint').classList.add('on');
+}
+function check(){
+  if(st.answered) return;
+  const q = st.qs[st.i];
+  let val;
+  if(q.mode === 'read'){
+    const kgm = useKgFor(q);
+    if(kgm){
+      if(st.input.kg==='' && st.input.g===''){ showMsg('try','こたえを 入れてね。'); return; }
+      const g = Number(st.input.g||'0');
+      if(g >= 1000){ showMsg('try','g の ところは 999 までだよ。1000g ＝ 1kg だね。'); return; }
+      val = Number(st.input.kg||'0')*1000 + g;
+    } else {
+      if(st.input.g===''){ showMsg('try','こたえを 入れてね。'); return; }
+      val = Number(st.input.g);
+    }
+  } else {
+    val = st.needle;
+  }
+  const ok = val === q.value;
+  if(ok){
+    st.results[st.i] = st.tries===0 ? 'ok' : 'retry';
+    showMsg('good', `<b>せいかい！</b>　${fmt(q.value, useKgFor(q))}<br>${explain(q)}`);
+    finishQ();
+  } else {
+    st.tries++;
+    if(st.tries === 1){
+      const tip = q.mode==='read' ? 'もういちど よく 見てみよう。' : 'もういちど はりを 合わせてみよう。';
+      showMsg('try', `<b>おしい！</b>　${tip}`);
+      showHint();
+    } else {
+      st.results[st.i] = 'miss';
+      const yours = q.mode==='read' ? '' : `（いまの はりは ${fmt(val, useKgFor(q))}）<br>`;
+      showMsg('bad', `こたえは <b>${fmt(q.value, useKgFor(q))}</b> です。<br>${yours}${explain(q)}`);
+      if(q.mode==='set') setNeedle(q.value);
+      finishQ();
+    }
+  }
+}
+function finishQ(){
+  const q = st.qs[st.i];
+  st.answered = true;
+  const base = Math.floor(q.value/50)*50;
+  highlight(base, q.value, st.results[st.i]==='miss' ? '#d7262e' : '#2e9e5b');
+  $('hint').classList.remove('on');
+  $('checkBtn').style.display='none'; $('hintBtn').style.display='none';
+  $('nextBtn').style.display=''; $('nextBtn').textContent = st.i+1 < st.qs.length ? 'つぎへ ▶' : 'けっかを 見る ▶';
+  renderDots();
+}
+function next(){
+  if(st.i+1 < st.qs.length){ st.i++; loadQ(); updateFieldBtn(); }
+  else showResult();
+}
+function showResult(){
+  const n = st.qs.length, ok = st.results.filter(r=>r==='ok').length;
+  $('score').textContent = `◎ ${ok} / ${n}`;
+  const mark = {ok:'◎', retry:'○', miss:'×'};
+  $('reslist').innerHTML = st.qs.map((q,k)=>{
+    const r = st.results[k];
+    const color = r==='ok'?'#2e9e5b':r==='retry'?'#f08a00':'#d7262e';
+    const verb = q.mode==='read' ? '読む' : '合わせる';
+    return `<div class="r"><span class="mark" style="color:${color}">${mark[r]}</span><span>${k+1}. ${SCALES[q.scale].name}　${fmt(q.value, useKgFor(q))} を ${verb}</span></div>`;
+  }).join('');
+  const wrong = st.qs.filter((_,k)=>st.results[k]!=='ok');
+  $('retryBtn').style.display = wrong.length ? '' : 'none';
+  show('result');
+}
+
+/* ---------- ホームの設定 ---------- */
+document.querySelectorAll('.choices').forEach(box=>{
+  box.querySelectorAll('.choice').forEach(b=>b.onclick=()=>{
+    box.querySelectorAll('.choice').forEach(x=>x.classList.remove('sel'));
+    b.classList.add('sel');
+    const k = box.dataset.key, v = b.dataset.v;
+    st[k] = k==='level' ? Number(v) : v;
+    $('kgGroup').style.display = (st.scale==='s1') ? 'none' : '';
+  });
+});
+$('startBtn').onclick = ()=>{ startSet(makeQuestions()); updateFieldBtn(); };
+$('quitBtn').onclick = ()=> show('home');
+$('homeBtn').onclick = ()=> show('home');
+$('retryBtn').onclick = ()=>{
+  const wrong = st.qs.filter((_,k)=>st.results[k]!=='ok').map(q=>({...q}));
+  startSet(shuffle(wrong)); updateFieldBtn();
+};
+$('checkBtn').onclick = check;
+$('hintBtn').onclick = showHint;
+$('nextBtn').onclick = next;
+$('minusBtn').onclick = ()=>nudge(-1);
+$('plusBtn').onclick = ()=>nudge(1);
+buildKeys();
+
+})();
+</script>
+</body>
+</html>
